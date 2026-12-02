@@ -1,0 +1,25 @@
+{
+  "displayName": "SeqDesign Family Model Training",
+  "description": "Train a SeqDesign autoregressive model of one protein family from a FASTA of related sequences, with no alignment, no MSA and no structure. The trained model scores variants of the family (loss per residue; lower means more plausible), including insertions and deletions.",
+  "functions": [
+    "Learns the sequence constraints of one protein family from a FASTA of related sequences you provide. No alignment, no MSA, and no structure needed.",
+    "Watch the training loss live and compare runs in Experiments. There is no held-out data: runs are ranked on the training loss.",
+    "Score query sequences against the trained model to rank mutants, triage a design library, or predict which substitutions your protein will tolerate."
+  ],
+  "homeDiskGi": 20,
+  "estTime": "4:0:0",
+  "paperUrl": "https://doi.org/10.1038/s41467-021-22732-w",
+  "tags": ["finetuning", "protein-language-models", "mutation-scoring"],
+  "envVars": {},
+  "inputs": [
+    {
+      "name": "fastaFile",
+      "type": "file",
+      "extension": ["fasta"],
+      "required": true,
+      "displayName": "Training Data",
+      "descr": "FASTA file of homologous sequences from a single protein family. No alignment is needed, and at least 20 sequences are required."
+    }
+  ],
+  "producedOutputs": []
+}
