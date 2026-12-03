@@ -34,11 +34,35 @@ def test_lossless_normalisations_are_applied(tmp_path):
         (">a\nMKT\n>b\n>c\nGG\n", "have a header but no sequence"),
         (">a\nMKTXZ\n>b\nGG\n", "20 standard amino acids"),
         (">a\nMKT\n>b\nBGG\n", "b contains B"),
+        # the first record is missing its '>' (or the file starts with a stray line): refused, not dropped with its record
+        ("MKT\n>b\nGG\n>c\nAC\n", "Line 1 .* sequence text before the first header"),
+        ("\n; a comment\n>a\nMKT\n", "Line 2 .* before the first header"),
+        ("\ufeff>a\nMKT\n>b\nGG\n", "byte-order mark"),
     ],
 )
 def test_input_refusals(tmp_path, text, message):
     with pytest.raises(InputError, match=message):
         clean(tmp_path, text)
+
+
+def test_bitperchar_is_in_nats_and_the_readme_says_so():
+    """Upstream's `bitperchar` is log_softmax + nll_loss (natural log) and is never divided by ln 2, so it is in nats. The
+    README (training series and predictions.csv column) must not call it bits."""
+    import math
+    from pathlib import Path
+
+    import torch
+    from seqdesign_pt.autoregressive_model import Autoregressive
+
+    logits = torch.zeros(2, 20, 1, 5)  # a model that is uniform over 20 residues, 5 positions
+    target = torch.nn.functional.one_hot(torch.zeros(2, 1, 5, dtype=torch.long), 20).permute(0, 3, 1, 2).float()
+    out = Autoregressive.reconstruction_loss(logits, target, torch.ones(2, 1, 1, 5))
+    assert out["bitperchar"].item() == pytest.approx(math.log(20), rel=1e-6)  # 2.996 nats; 4.322 would be bits
+
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text()
+    rows = [line for line in readme.splitlines() if line.startswith("| `train/bitperchar`")]
+    assert len(rows) == 1 and "in nats" in rows[0]
+    assert "per residue in bits" not in readme and "`bitperchar` is the cross-entropy per residue, in nats" in readme
 
 
 @pytest.mark.parametrize("header, refused", [("fam:12", True), ("1234", True), ("fam:1e3", True), ("fam", False), ("a:b", False)])

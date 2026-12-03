@@ -16,7 +16,9 @@ model is upstream's `AutoregressiveFR`: a forward and a reverse dilated-convolut
 
 **Input format** (`fastaFile`): standard FASTA. Lowercase letters, alignment gaps (`-`, `.`), whitespace inside a sequence and
 a trailing `*` are handled for you. Anything outside the 20 standard amino acids (X, B, Z, U) is refused with the offending
-records named, because upstream would otherwise drop those records silently. The first header must not end in a number
+records named, because upstream would otherwise drop those records silently. Text before the first `>` header (a first record
+without its `>`, a comment line, a byte-order mark) is refused with its line number: the built-in tool dropped it together with that
+record and trained on fewer sequences than were uploaded. The first header must not end in a number
 (for example `>seq:12` or `>1234`): upstream reads that as a per-sequence sampling weight and would train on a reweighted set.
 
 ```
@@ -50,7 +52,7 @@ Live (a point every 500 steps, and for each of the first nine steps, as upstream
 
 | Series | Meaning |
 |---|---|
-| `train/bitperchar` | Cross-entropy per residue in bits, mean over the window since the previous point. **The objective (min).** |
+| `train/bitperchar` | Cross-entropy per residue, **in nats** (natural log; upstream's name `bitperchar` is kept but it never divides by ln 2, so multiply by 1.4427 for bits), mean over the window since the previous point. **The objective (min).** |
 | `train/loss` | The loss upstream minimises: `train/ce_loss` plus an L2 weight penalty scaled by the number of sequences, same window. |
 | `train/ce_loss` | Cross-entropy summed over the residues of a sequence, averaged over the batch, same window. |
 | `epoch` | `step x batchSize / sequences`: passes over the training set. |
@@ -71,7 +73,7 @@ is no base-model mode to lose.
 | `fastaFile` (`.fasta`) | Query sequences, with or without insertions and deletions. Cleaned like the training file (without the numeric-header rule). |
 
 Output (`predictions.csv`), one row per query sequence: `name` (FASTA header), `sequence`, `bitperchar`, `mean`, `forward`, `reverse`.
-`bitperchar` is the cross-entropy per residue averaged over the forward and reverse models: the length-normalised score to rank
+`bitperchar` is the cross-entropy per residue, in nats (as in training), averaged over the forward and reverse models: the length-normalised score to rank
 on (lower means the family model finds the sequence more plausible). `mean` is the cross-entropy averaged over the two models and
 grows with length, so compare it only between sequences of equal length. Scoring is deterministic (dropout is off).
 

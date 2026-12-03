@@ -35,7 +35,7 @@ def clean_fasta(src: str | os.PathLike[str], dst: str | os.PathLike[str], what: 
     seq: list[str] = []
     # A cp1252 / latin-1 export raises UnicodeDecodeError on a bare open().
     with open(src, encoding="utf-8", errors="replace") as handle:
-        for line in handle:
+        for number, line in enumerate(handle, 1):
             line = line.strip()
             if not line:
                 continue
@@ -43,6 +43,15 @@ def clean_fasta(src: str | os.PathLike[str], dst: str | os.PathLike[str], what: 
                 if name is not None:
                     records.append((name, "".join(seq)))
                 name, seq = line[1:].strip(), []
+            elif name is None:
+                # The built-in tool's cleaner (and this one, before) discarded text ahead of the first header together with the
+                # record it belonged to, so the run trained or scored on fewer sequences than were uploaded.
+                bom = " The file starts with a byte-order mark: save it as plain UTF-8." if line.startswith("\ufeff") else ""
+                raise InputError(
+                    f"Line {number} of your {what} FASTA is sequence text before the first header ({line[:40]!r}). Every "
+                    f"sequence needs a header line that starts with '>'. Add the missing header or remove the stray "
+                    f"lines and resubmit.{bom}"
+                )
             else:
                 seq.append(line)
     if name is not None:
