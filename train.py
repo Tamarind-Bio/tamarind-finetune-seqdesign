@@ -91,6 +91,9 @@ def main() -> None:
     from seqdesign_pt import autoregressive_train, model_logging
     from seqdesign_pt.scripts import run_autoregressive_fr
 
+    # There are no pretrained weights to name (the image bakes none): record the architecture that is trained.
+    tm.base_model("seqdesign-autoregressive")
+
     tracker = Tracker(
         batch_size=batch_size,
         sidecar={

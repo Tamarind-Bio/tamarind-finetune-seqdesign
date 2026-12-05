@@ -115,7 +115,7 @@ uv run --python 3.11 \
   --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match \
   --with pytest --with torch==2.2.2 --with numpy==1.26.4 --with scipy==1.13.1 --with scikit-learn==1.5.2 --with pandas==2.2.3 \
   --with biopython==1.84 --with pillow==10.4.0 --with gitpython==3.1.43 --with tensorboard==2.17.1 \
-  --with https://github.com/Tamarind-Bio/tamarind-cli/archive/23aa8b33d5e0af24c53518a4eb9739329696eecf.tar.gz \
+  --with https://github.com/Tamarind-Bio/tamarind-cli/archive/c8aca7ebf7a488032334caa7f3eb719caeb75183.tar.gz \
   pytest tests -q
 ```
 
